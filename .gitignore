@@ -1,0 +1,9 @@
+# テキスト（著作物）のスキャンと文字起こし：公開しない
+src/
+ocr/
+
+# そのほか
+node_modules/
+*.log
+Thumbs.db
+desktop.ini

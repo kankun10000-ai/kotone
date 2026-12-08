@@ -1,0 +1,55 @@
+{
+ "version": 1,
+ "_comment": "6章＝6角形の6軸。3級テキストの章立て。stars は試験に出る頻度（テキストの★の数）。file が無い章は準備中",
+ "units": [
+  { "id": "ch1", "no": 1, "name": "栄養と健康", "theme": "ウエルネス上手になろう", "file": "lessons/ch1.json",
+    "sections": [
+      { "id": "1-1", "name": "食生活（栄養と栄養素）", "stars": 3 },
+      { "id": "1-2", "name": "栄養素の役割（5大栄養素）", "stars": 5 },
+      { "id": "1-3", "name": "ビタミンとミネラルの働き", "stars": 4 },
+      { "id": "1-4", "name": "代謝", "stars": 5 },
+      { "id": "1-5", "name": "病気と食事の関係", "stars": 4 },
+      { "id": "1-6", "name": "健康（運動と休養）", "stars": 3 }
+    ] },
+  { "id": "ch2", "no": 2, "name": "食文化", "theme": "もてなし上手になろう", "file": "lessons/ch2.json",
+    "sections": [
+      { "id": "2-1", "name": "四季と行事食", "stars": 3 },
+      { "id": "2-2", "name": "賀寿のお祝いと通過儀礼", "stars": 2 },
+      { "id": "2-3", "name": "郷土料理", "stars": 5 },
+      { "id": "2-4", "name": "食材とおいしさ", "stars": 3 },
+      { "id": "2-5", "name": "日本料理の特徴", "stars": 4 },
+      { "id": "2-6", "name": "調理方法", "stars": 2 },
+      { "id": "2-7", "name": "盛り付けと器の種類", "stars": 3 },
+      { "id": "2-8", "name": "食事とマナー", "stars": 4 }
+    ] },
+  { "id": "ch3", "no": 3, "name": "食品表示", "theme": "買い物上手になろう", "file": "lessons/ch3.json",
+    "sections": [
+      { "id": "3-1", "name": "食品の分類", "stars": 3 },
+      { "id": "3-2", "name": "食品表示（生鮮・加工・期限）", "stars": 4 },
+      { "id": "3-3", "name": "成分表示（アレルギー・栄養成分）", "stars": 4 },
+      { "id": "3-4", "name": "食品マークと表示", "stars": 4 }
+    ] },
+  { "id": "ch4", "no": 4, "name": "衛生と安全", "theme": "段取り上手になろう", "file": "lessons/ch4.json",
+    "sections": [
+      { "id": "4-1", "name": "食中毒の種類と特徴", "stars": 6 },
+      { "id": "4-2", "name": "食中毒の予防", "stars": 4 },
+      { "id": "4-3", "name": "食品の化学変化と保存方法", "stars": 3 },
+      { "id": "4-4", "name": "食品の安全", "stars": 4 }
+    ] },
+  { "id": "ch5", "no": 5, "name": "食マーケット", "theme": "生き方上手になろう", "file": "lessons/ch5.json",
+    "sections": [
+      { "id": "5-1", "name": "食マーケット（消費者意識の変化）", "stars": 3 },
+      { "id": "5-2", "name": "業種から業態へ", "stars": 3 },
+      { "id": "5-3", "name": "日本の商慣行と特徴", "stars": 3 },
+      { "id": "5-4", "name": "流通の機能（流通と物流）", "stars": 6 }
+    ] },
+  { "id": "ch6", "no": 6, "name": "社会生活", "theme": "ライフスタイル上手になろう", "file": "lessons/ch6.json",
+    "sections": [
+      { "id": "6-1", "name": "家計と経済", "stars": 4 },
+      { "id": "6-2", "name": "生活の中の消費者問題", "stars": 3 },
+      { "id": "6-3", "name": "食品の安全と環境問題", "stars": 5 },
+      { "id": "6-4", "name": "生活とIT社会", "stars": 3 },
+      { "id": "6-5", "name": "食料自給率", "stars": 3 }
+    ] }
+ ]
+}
