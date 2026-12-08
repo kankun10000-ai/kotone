@@ -13,6 +13,7 @@
 ## 使い方
 - `dist/index.html`（`docs/index.html` も同じもの）をブラウザで開くだけで動きます。1ファイルにすべて入っています。
 - 学習の記録はブラウザ（localStorage）に保存されます。
+- ウェブ版：https://kankun10000-ai.github.io/kotone/ （一番上の `index.html` が `docs/` のアプリへ案内します）
 
 ## 開発
 - `prototype/`：アプリ本体（index.html・app.js）
