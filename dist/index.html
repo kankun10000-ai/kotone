@@ -622,6 +622,12 @@
   /* テスト */
   .choice.sel { border-color: var(--accent); background: #fff1e6; }
   .test-choices .choice { padding: .45em .7em; font-size: .86em; line-height: 1.4; border-radius: .8em; }
+  /* 4択（たしかめ・復習）のボタンを大きく：問題文の枠の空きをボタンに回す */
+  .qpane-wrap ~ .choices:not(.exp-choices) { gap: 1.1dvh; }
+  .qpane-wrap ~ .choices:not(.exp-choices) .choice { font-size: 1.02em; line-height: 1.45; padding: .8em .9em; min-height: 8dvh; border-radius: 1em; gap: .7em; }
+  .qpane-wrap ~ .choices:not(.exp-choices) .choice .key { width: 2.1em; height: 2.1em; font-size: 1.05em; }
+  @media (max-height: 700px) { .qpane-wrap ~ .choices:not(.exp-choices) .choice { font-size: .98em; padding: .65em .8em; min-height: 7dvh; } }
+  @media (max-height: 620px) { .qpane-wrap ~ .choices:not(.exp-choices) { grid-template-columns: 1fr; } .qpane-wrap ~ .choices:not(.exp-choices) .choice { padding: .5em .75em; min-height: 0; } }
   .timer { font-variant-numeric: tabular-nums; font-weight: bold; color: var(--accent); }
   .timer.low { color: var(--ng); }
   .res-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: .4em; }
