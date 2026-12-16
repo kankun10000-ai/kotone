@@ -61,7 +61,8 @@ function potHtml(v, max, click, svg) {
   return `<${tag} class="pot st${st}" ${click ? 'onclick="gachaScreen()"' : 'role="img"'} aria-label="お料理ポイント ${v}pt（${max}ptで鍋ができあがり）。たまると食材ガチャが引ける">${potArt(st, svg)}${word ? `<span class="pot-word">${word}</span>` : ''}<span class="pot-pts">${v >= max ? `${v}pt` : `${v}/${max}pt`}</span></${tag}>`;
 }
 // ---------- ポイント ----------
-const PTS = { correct: 3, learned: 10, secClear: 20, okawari: 30, okawariForced: 10, examCorrect: 2, testPass: 50, mockPass: 100, mockTry: 20, daily: 10 };
+const PTS = { correct: 3, learned: 10, secClear: 20, okawari: 30, okawariForced: 10, examCorrect: 2, testPass: 50, mockPass: 100, mockTry: 20, daily: 10, drill: 1 };
+const DRILL_DAY_MAX = 60;   // ドリルのポイントは1日この点まで（ガチャのペースを守る）
 function addPts(n, why) {
   if (!n) return;
   S.gacha.pts += n; S.gacha.total += n; if (run) run.pts = (run.pts ?? 0) + n;
@@ -151,6 +152,11 @@ async function load() {
     for (const unit of D.units) {
       const M = await get(`mock/${unit.id}.json`).catch(() => null);
       for (const q of M?.questions ?? []) (D.mock[q.r] ??= []).push(normQ(q, unit.id, q.sec, 'mock'));
+    }
+    // ドリルの追加問題（data/drill/chN.json）。ドリルの部屋では、ほかの全部の問題といっしょに出る
+    for (const unit of D.units) {
+      const R = await get(`drill/${unit.id}.json`).catch(() => null);
+      for (const q of R?.questions ?? []) normQ(q, unit.id, q.sec, 'drill');
     }
   } catch (e) {
     render(`<div class="err">データを読み込めませんでした（${esc(e.message)}）。<br><b>kotone\\start.bat</b> をダブルクリックして起動してください。</div>`);
@@ -399,6 +405,7 @@ function roadmap(unitId) {
     <div class="card"><div class="say"><span class="who shima">肉山先生</span><p>テキストの順に進もう。まなぶ → たしかめ → 単元テスト。全部の章に合格したら、模擬テストだ。</p></div></div>
     <div class="road">${rows}
       <button class="road-ch road-mock" onclick="mockIntro()" ${mockOpen() ? '' : 'disabled'}><span class="no">模</span><span class="nm"><b>模擬テスト</b><span>${MOCK.count}問・${MOCK.minutes}分・${PASS.mock}%で合格</span></span><span class="st">${S.mock.best != null ? `最高 ${S.mock.best}%` : mockOpen() ? '' : '🔒'}</span></button>
+      <button class="road-ch road-drill" onclick="drillScreen()"><span class="no">ド</span><span class="nm"><b>ドリルの部屋</b><span>全部の問題を好きなだけ（${Object.keys(D.q).length}問）</span></span><span class="st"></span></button>
     </div>
     <div class="btn-row">${CFG.debug ? `<button class="btn sub-btn" onclick="S.open=!S.open;save();roadmap()">${S.open ? '鍵を戻す' : '全部ひらく'}</button>` : ''}<button class="btn" onclick="home()">ホームに戻る</button></div>`);
 }
@@ -509,6 +516,61 @@ function mockIntro() {
     </div>
     <div class="btn-row"><button class="btn sub-btn" onclick="home()">やめる</button></div>`);
 }
+// ---------- ドリルの部屋（お話・節クリア・おかわり復習とは関係なく、全部の問題を好きなだけ解く） ----------
+let drillSel = { unit: '', sec: '', filter: 'all', n: 10 };
+const DRILL_KIND = { check: 'たしかめ', test: '単元テスト', mock: '模擬テスト', drill: '追加問題' };
+const drillPool = (sel = drillSel) => Object.values(D.q).filter(q => (!sel.unit || q.unit === sel.unit) && (!sel.sec || q.sec === sel.sec));
+const drillCount = list => ({ all: list.length, done: list.filter(q => S.questionStats[q.id]?.attempts).length, weak: list.filter(q => S.questionStats[q.id]?.lastCorrect === false).length,
+  ok: list.filter(q => S.questionStats[q.id]?.lastCorrect === true).length });
+const drillFiltered = (sel = drillSel) => { const l = drillPool(sel);
+  return sel.filter === 'new' ? l.filter(q => !S.questionStats[q.id]?.attempts) : sel.filter === 'weak' ? l.filter(q => S.questionStats[q.id]?.lastCorrect === false) : l; };
+const drillLabel = sel => !sel ? '' : sel.retry ? 'まちがいの解き直し' : sel.sec ? sel.sec : sel.unit ? `第${unitOf(sel.unit)?.no}章` : '全範囲';
+function drillProgress(sel = drillSel) {
+  const k = drillCount(drillPool(sel)), pct = v => k.all ? Math.round(v / k.all * 100) : 0;
+  return `<div class="drill-prog"><b>${esc(drillLabel(sel))}</b>　全${k.all}問
+    <div class="dp-bar"><i class="ok" style="width:${pct(k.ok)}%"></i><i class="ng" style="width:${pct(k.weak)}%"></i></div>
+    <div class="dp-legend"><span><i class="ok"></i>前回正解 ${k.ok}</span><span><i class="ng"></i>前回まちがい ${k.weak}</span><span><i></i>まだ ${k.all - k.done}</span></div></div>`;
+}
+function drillScreen(patch) {
+  document.body.classList.remove('training');
+  Object.assign(drillSel, patch ?? {});
+  if (patch && 'unit' in patch && !('sec' in patch)) drillSel.sec = '';
+  const sel = drillSel, u = sel.unit ? unitOf(sel.unit) : null;
+  const chBtn = (id, no, name) => { const k = drillCount(drillPool({ unit: id })); return `<button class="road-ch ${sel.unit === id ? 'now' : ''}" onclick="drillScreen({unit:'${id}'})"><span class="no">${no}</span><span class="nm"><b>${esc(name)}</b><span>${k.all}問・解いた${k.done}</span></span><span class="st">${k.weak ? `×${k.weak}` : ''}</span></button>`; };
+  const secs = u ? `<div class="drill-label">節をしぼる</div><div class="drill-secs"><button class="${sel.sec ? '' : 'on'}" onclick="drillScreen({sec:''})">章全体</button>${u.sections.map(s => `<button class="${sel.sec === s.id ? 'on' : ''}" onclick="drillScreen({sec:'${s.id}'})">${s.id}<small>${esc(s.name)}</small></button>`).join('')}</div>` : '';
+  const k = drillCount(drillPool());
+  const fl = [['all', `ぜんぶ ${k.all}`], ['new', `未解答 ${k.all - k.done}`], ['weak', `まちがい ${k.weak}`]].map(([v, t]) => `<button class="${sel.filter === v ? 'on' : ''}" onclick="drillScreen({filter:'${v}'})">${t}</button>`).join('');
+  const nb = [[10, '10問'], [20, '20問'], [0, '全部']].map(([v, t]) => `<button class="${sel.n === v ? 'on' : ''}" onclick="drillScreen({n:${v}})">${t}</button>`).join('');
+  const avail = drillFiltered().length, n = sel.n ? Math.min(sel.n, avail) : avail;
+  const dd = S.drillDay?.d === today() ? S.drillDay.pts : 0;
+  render(`
+    <div class="card train-banner"><div class="big" style="color:var(--accent)">ドリルの部屋</div><p>全部の問題を、好きなだけ</p></div>
+    <div class="card grow scroll drill-room">
+      <div class="drill-label">範囲</div>
+      <div class="drill-chs">${chBtn('', '全', '全範囲')}${D.units.map(x => chBtn(x.id, x.no, x.name)).join('')}</div>
+      ${secs}
+      <div class="drill-label">出し方</div><div class="seg drill-seg">${fl}</div>
+      <div class="drill-label">問題数</div><div class="seg drill-seg">${nb}</div>
+      ${drillProgress()}
+      ${say('肉山先生', `ここは自由練習の部屋だ。たしかめ・単元テスト・模擬テスト・追加問題が全部入っている。節クリアやお話には関係ないから、気楽にいこう。正解1問で${PTS.drill}pt（1日${DRILL_DAY_MAX}ptまで。今日 ${dd}pt）。`)}
+    </div>
+    <div class="btn-row"><button class="btn sub-btn" onclick="home()">ホームに戻る</button><button class="btn" onclick="startDrill()" ${n ? '' : 'disabled'}>${n ? `始める（${n}問）` : '問題がありません'}</button></div>`);
+}
+function startDrill(ids) {
+  let list, sel = { ...drillSel };
+  if (ids?.length) { list = shuffle([...new Set(ids)].map(id => D.q[id])); sel.retry = true; }
+  else {
+    // まだ解いていない問題 → 前回まちがい → 前回正解 の順に優先（同じ中はランダム）
+    const rank = q => { const s = S.questionStats[q.id]; return !s?.attempts ? 0 : s.lastCorrect === false ? 1 : 2; };
+    list = shuffle(drillFiltered()).sort((a, b) => rank(a) - rank(b));
+    if (drillSel.n) list = list.slice(0, drillSel.n);
+    list = shuffle(list);
+  }
+  if (!list.length) return showMessage('この条件の問題はありません。');
+  lrn = null;
+  run = { mode: 'drill', sel, items: list.map(item), idx: 0, correct: 0, mistakes: [], before: allScores() };
+  showQ();
+}
 const mockRounds = () => Object.keys(D.mock).map(Number).filter(r => D.mock[r].length).sort();
 function startMock(r = 0) {
   let list;
@@ -538,7 +600,7 @@ function tick() {
     if (!left) { clearInterval(timerId); showMessage('時間です。採点します。').then(examResult); }
   }, 1000);
 }
-const modeName = () => ({ check: `たしかめ ${run.sec}`, review: 'にがて復習', test: `第${unitOf(run.unit)?.no}章 単元テスト`, mock: run.round ? `模擬テスト 第${run.round}回` : '模擬テスト ミックス', okawari: 'おかわり復習' })[run.training ? 'okawari' : run.mode];
+const modeName = () => ({ drill: `ドリル ${drillLabel(run.sel)}`, check: `たしかめ ${run.sec}`, review: 'にがて復習', test: `第${unitOf(run.unit)?.no}章 単元テスト`, mock: run.round ? `模擬テスト 第${run.round}回` : '模擬テスト ミックス', okawari: 'おかわり復習' })[run.training ? 'okawari' : run.mode];
 
 function showQ(shake) {
   const t = run.training, it = t ? t.items[t.idx] : run.items[run.idx], q = it.q;
@@ -559,7 +621,7 @@ function showQ(shake) {
     ${withMeter(run.mode) || t ? `<div class="card" id="meter">${meterHtml(shake, ans && !exam ? (it.chosen === q.answer ? 'ok' : 'ng') : null)}</div>` : ''}${prog}
     <div class="qpane-wrap"><div class="qpane">
       <div class="card qcard">
-        <div class="qmeta"><span>${modeName()}　第 ${k} 問 / ${n}</span><span class="tag">${esc(tag)}</span>${it.prev ? '<span class="tag karte">前回×</span>' : ''}${run.mode === 'mock' ? '<span class="timer" id="timer"></span>' : ''}</div>
+        <div class="qmeta"><span>${modeName()}　第 ${k} 問 / ${n}</span><span class="tag">${esc(tag)}</span>${run.mode === 'drill' ? `<span class="tag">${DRILL_KIND[q.kind] ?? ''}</span>` : ''}${it.prev ? '<span class="tag karte">前回×</span>' : ''}${run.mode === 'mock' ? '<span class="timer" id="timer"></span>' : ''}</div>
         <div class="question">${qtext(q.question)}</div>
       </div>
       ${ans ? it.feedback : ''}
@@ -589,17 +651,23 @@ function answerQ(id) {
   const max = CFG.meterMax, m = S.meter;
   let gain = 0, decayed = false;
   // まちがいは見えないカウンター（S.meter）にたまり、いっぱいになると自動で「おかわり復習」
+  const meterOn = withMeter(run.mode);   // ドリルは鍋メーター（おかわり復習）を動かさない
   if (t) { t.results.push(ok); }
+  else if (!meterOn) { if (ok) run.correct++; else run.mistakes.push(q.id); }
   else if (ok) { run.correct++; if (++m.streak >= 3) { m.streak = 0; if (m.value > 0) { m.value--; decayed = true; } } }
   else { run.mistakes.push(q.id); m.streak = 0; gain = wasWrong ? 2 : 1; m.value = Math.min(max, m.value + gain); }
   const before = S.gacha.pts;
-  if (ok) addPts(PTS.correct);
+  if (ok && run.mode === 'drill') {
+    const dd = S.drillDay?.d === today() ? S.drillDay : (S.drillDay = { d: today(), pts: 0 });
+    if (dd.pts < DRILL_DAY_MAX) { dd.pts += PTS.drill; addPts(PTS.drill); }
+  } else if (ok) addPts(PTS.correct);
   const ready = before < D.dish.potGoal && S.gacha.pts >= D.dish.potGoal;
   save();
   const cc = q.choices.find(c => c.id === q.answer), ch = q.choices.find(c => c.id === id);
-  const full = !t && m.value >= max;
+  const full = !t && meterOn && m.value >= max;
+  const gainPt = run.mode === 'drill' ? (S.gacha.pts > before ? PTS.drill : 0) : PTS.correct;
   it.feedback = `<div class="feedback ${ok ? 'ok' : 'ng'}">
-    <h3>${ok ? `⭕ 正解 <span class="pt-gain">+${PTS.correct}pt</span>` : '❌ 不正解'}</h3>
+    <h3>${ok ? `⭕ 正解${gainPt ? ` <span class="pt-gain">+${gainPt}pt</span>` : ''}` : '❌ 不正解'}</h3>
     ${ok ? say('肉山先生', esc(pick(SHIMA_OK) + cc.text + '。' + cc.explanation) + (ready ? '<br>🍲 鍋が煮えたぞ！ あとで食材ガチャを引こう。' : ''))
       : `<b>あなたの答え：</b>${esc(ch.explanation)}<br><b>正解（${esc(cc.text)}）：</b>${esc(cc.explanation)}${say('肉山先生', esc(full ? 'まちがいがたまってきた。次は自動で「おかわり復習」をはさむぞ。' : wasWrong ? '前にもまちがえた問題だ。ここは、しっかり覚えよう。' : pick(SHIMA_NG)))}`}
     ${q.point ? say('ポイント', esc(q.point)).replace('class="who "', 'class="who point"') : ''}
@@ -615,7 +683,7 @@ function nextQ() {
     if (t.idx + 1 < t.items.length) { t.idx++; return showQ(); }
     return okawariEnd();
   }
-  if (S.meter.value >= CFG.meterMax) return okawariIntro();
+  if (withMeter(run.mode) && S.meter.value >= CFG.meterMax) return okawariIntro();
   run.idx++;
   if (run.idx < run.items.length) showQ(); else practiceResult();
 }
@@ -697,13 +765,15 @@ function practiceResult() {
     if (nowClear && !wasClear) addPts(PTS.secClear, '節クリア');
     head = nowClear ? `<span class="pass-mark">節クリア</span>` : `<span class="pass-mark ng">あと少し（${PASS.check}%でクリア）</span>`;
     line = nowClear && !wasClear ? '節クリアだ！ この調子で次の節へ進もう。' : nowClear ? 'しっかり身についているな。' : 'まちがえた問題の解説を読んで、もう一度挑戦しよう。';
-  } else line = c === n ? '全問正解！ にがてを克服したな。' : 'くり返すほど、覚えられる。';
+  } else if (run.mode === 'drill') line = c === n ? '全問正解！ 完璧な下ごしらえだ。' : pct >= 80 ? 'よく身についているな。まちがえた問題はノートに残っているぞ。' : 'くり返すほど、覚えられる。まちがえた問題だけ解き直すのもいいぞ。';
+  else line = c === n ? '全問正解！ にがてを克服したな。' : 'くり返すほど、覚えられる。';
   const freshStory = storySync(); save();
   const u = run.unit ? unitOf(run.unit) : null;
   render(`
     <div class="card center"><div class="muted">${modeName()} の結果</div><div class="score">${c} / ${n}（${pct}%）</div>${head}${run.pts ? `<div class="pt-sum">🍲 獲得 +${run.pts}pt</div>` : ''}</div>
-    <div class="card grow hex-card">${hexagon(allScores(), run.before)}<div class="center muted">点線＝始める前</div></div>
+    ${run.mode === 'drill' ? `<div class="card grow scroll drill-res">${drillProgress(run.sel)}${run.mistakes.length ? `<div class="drill-label">まちがえた問題（${run.mistakes.length}）</div>${[...new Set(run.mistakes)].map(id => { const q = D.q[id], cc = q.choices.find(x => x.id === q.answer); return `<div class="drill-miss"><span class="nl-q">${qtext(q.question)}</span><span class="dm-a">答え：${esc(cc.text)}</span></div>`; }).join('')}` : ''}</div>` : `<div class="card grow hex-card">${hexagon(allScores(), run.before)}<div class="center muted">点線＝始める前</div></div>`}
     <div class="card fit" style="max-height:22dvh">${say('肉山先生', line)}${freshStory ? say('コトネ', '新しいお話が開いたみたい！') : ''}${u && unitSecsCleared(u) && !testPassed(u.id) ? say('肉山先生', `第${u.no}章の節を全部クリアした。単元テストに挑戦できるぞ！`) : ''}</div>
+    ${run.mode === 'drill' ? `<div class="btn-row"><button class="btn sub-btn" onclick="drillScreen()">ドリルの部屋へ</button>${run.mistakes.length ? `<button class="btn sub-btn" onclick="startDrill(run.mistakes)">まちがいを解き直す</button>` : ''}</div>` : ''}
     <div class="btn-row">${run.mode === 'check' ? `<button class="btn sub-btn" onclick="startCheck('${run.sec}')">もう一度</button>` : ''}<button class="btn" onclick="home()">ホームに戻る</button></div>`);
 }
 function examResult() {
@@ -1059,6 +1129,7 @@ function importSlot(i) {
 function menuScreen() {
   render(`<div class="card"><b>メニュー</b><div class="muted">スロット${slot}で学習中（答えるたびに自動で保存しています）</div></div>
     <div class="menu-list">
+      <button class="btn sub-btn" onclick="drillScreen()">✏️ ドリルの部屋</button>
       <button class="btn sub-btn" onclick="examDateScreen()">試験日を設定</button>
       <button class="btn sub-btn" onclick="slotScreen('copy')">別のスロットに保存</button>
       <button class="btn sub-btn" onclick="slotScreen('load')">ほかのデータを読み込む</button>

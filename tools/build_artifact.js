@@ -7,6 +7,7 @@ const data = {};
 for (const f of ['units.json', 'story.json', 'cast.json', 'dishes.json', 'foods.json']) data[f] = JSON.parse(read('data/' + f));
 for (const u of data['units.json'].units) if (u.file) data[u.file] = JSON.parse(read('data/' + u.file));
 for (const u of data['units.json'].units) { try { data[`mock/${u.id}.json`] = JSON.parse(read(`data/mock/${u.id}.json`)); } catch {} }
+for (const u of data['units.json'].units) { try { data[`drill/${u.id}.json`] = JSON.parse(read(`data/drill/${u.id}.json`)); } catch {} }
 // 人物の画像も1ファイルに入れる（data: URL）
 const imgs = data['cast.json'].images ?? {};
 for (const [id, f] of Object.entries(imgs)) if (fs.existsSync(P('images/' + f))) imgs[id] = `data:image/${f.endsWith('.png') ? 'png' : 'jpeg'};base64,` + fs.readFileSync(P('images/' + f)).toString('base64');

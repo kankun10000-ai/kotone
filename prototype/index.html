@@ -239,6 +239,26 @@
   .qpane-wrap ~ .choices:not(.exp-choices) .choice .key { width: 2.1em; height: 2.1em; font-size: 1.05em; }
   @media (max-height: 700px) { .qpane-wrap ~ .choices:not(.exp-choices) .choice { font-size: .98em; padding: .65em .8em; min-height: 7dvh; } }
   @media (max-height: 620px) { .qpane-wrap ~ .choices:not(.exp-choices) { grid-template-columns: 1fr; } .qpane-wrap ~ .choices:not(.exp-choices) .choice { padding: .5em .75em; min-height: 0; } }
+  /* ドリルの部屋 */
+  .road-drill { border-color: #b4862f !important; } .road-drill .no { background: #fff1cf; color: #b4862f; }
+  .drill-room { display: flex; flex-direction: column; gap: .5em; }
+  .drill-label { font-size: .78em; font-weight: bold; color: var(--sub); margin-top: .3em; }
+  .drill-chs { display: grid; grid-template-columns: 1fr 1fr; gap: .4em; }
+  .drill-chs .road-ch { padding: .3em .5em; grid-template-columns: 2em 1fr auto; gap: .4em; } .drill-chs .road-ch .no { width: 1.9em; height: 1.9em; }
+  .drill-chs .road-ch .nm b { font-size: .86em; } .drill-chs .road-ch .st { color: var(--ng); }
+  .drill-secs { display: flex; flex-wrap: wrap; gap: .35em; }
+  .drill-secs button { background: #fff; border: 2px solid var(--line); border-radius: .7em; padding: .3em .6em; font-size: .8em; color: var(--ink); display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
+  .drill-secs button small { font-size: .78em; color: var(--sub); font-weight: normal; }
+  .drill-secs button.on { border-color: var(--accent); background: #fff1e6; color: var(--accent); font-weight: bold; }
+  .drill-seg button { flex: 1; }
+  .drill-prog { background: #fff8f1; border-radius: .8em; padding: .6em .8em; font-size: .85em; }
+  .dp-bar { display: flex; height: .7em; border-radius: 999px; background: #ece3d9; overflow: hidden; margin: .4em 0 .3em; }
+  .dp-bar i { display: block; height: 100%; } .dp-bar i.ok, .dp-legend i.ok { background: var(--ok); } .dp-bar i.ng, .dp-legend i.ng { background: var(--ng); }
+  .dp-legend { display: flex; flex-wrap: wrap; gap: .3em .9em; font-size: .85em; color: var(--sub); }
+  .dp-legend i { display: inline-block; width: .7em; height: .7em; border-radius: 50%; background: #ece3d9; margin-right: .25em; vertical-align: -.05em; }
+  .drill-res { display: flex; flex-direction: column; gap: .4em; }
+  .drill-miss { display: flex; flex-direction: column; gap: .15em; padding: .45em .6em; border-radius: .7em; background: #fdf1f1; font-size: .82em; line-height: 1.45; }
+  .drill-miss .dm-a { color: var(--ok); font-weight: bold; font-size: .92em; }
   .timer { font-variant-numeric: tabular-nums; font-weight: bold; color: var(--accent); }
   .timer.low { color: var(--ng); }
   .res-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: .4em; }
